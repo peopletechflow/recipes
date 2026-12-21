@@ -4,11 +4,25 @@ Syncs active custom fields and dropdown `selectableValues` from Ashby Production
 
 You do not need a GitHub account to use this code. Open [`sync.js`](./sync.js) and click **Copy raw file** to paste it straight into Zapier.
 
+Built with appreciation for two platforms that make this easy: [Ashby](https://www.ashbyhq.com/), whose clear, well-documented Public API (OpenAPI 3.1.0, `2026-01-01`) exposes everything needed to keep environments aligned, and [Zapier](https://zapier.com/), whose `Code by Zapier`, Paths, and Claude Connector plugin make scheduling, running, and monitoring it straightforward.
+
+Using Claude? Start with [`CLAUDE.md`](./CLAUDE.md): build and audit rules, full endpoint reference, security guardrails, and a ready-to-use prompt.
+
 ## Why this uses `Code by Zapier`
 
-Neither Ashby's native Zapier app nor Ashby's official Claude plugin exposes `customField.*` or `department.*` endpoints. Running paginated reads, diffing, safety checks, and paced Sandbox writes in one `Code by Zapier` step avoids Zapier's one-loop-per-Classic-Zap limit, parallel loop rate limits, Webhook JSON response flattening, and Ashby's HTTP `200` `{"success": false}` silent error trap.
+Custom field and department management live in Ashby's Public API rather than in the Ashby Zapier app or Claude plugin, which focus on day-to-day recruiting workflows. Running paginated reads, diffing, safety checks, and paced Sandbox writes in one `Code by Zapier` step keeps the Zap simple (zero loops), returns one flat result for Paths, and lets every call check Ashby's RPC-style `success` flag, since validation details arrive in an HTTP `200` envelope as `{"success": false, "errorInfo": {...}}`.
 
-Verified against Ashby OpenAPI 3.1.0 (`2026-01-01`).
+## Permissions per endpoint
+
+| Endpoint | API permission | Ashby Admin UI | Key |
+|---|---|---|---|
+| `customField.list` | `hiringProcessMetadataRead` | Hiring Process -> Read | Production + Sandbox |
+| `customField.create` | `hiringProcessMetadataWrite` | Hiring Process -> Write | Sandbox only |
+| `customField.updateSelectableValues` | `hiringProcessMetadataWrite` | Hiring Process -> Write | Sandbox only |
+| `department.list` (optional extension) | `organizationRead` | Organization -> Read | Production + Sandbox |
+| `department.create` / `update` / `move` / `archive` / `restore` (optional extension) | `organizationWrite` | Organization -> Write | Sandbox only |
+
+A key missing a module permission gets HTTP `403` with `missing_endpoint_permission`. There is no `customField.archive` endpoint, so the sync never removes fields.
 
 ## What `sync.js` handles
 
@@ -26,7 +40,7 @@ Verified against Ashby OpenAPI 3.1.0 (`2026-01-01`).
 
 Create each key in its own Ashby environment under **Admin -> Integrations -> API Credentials -> + New**:
 
-1. **Production (read-only):** grant **Hiring Process Read** (`hiringProcessMetadataRead`) only. Leave non-offer private fields off. If keys are ever swapped, Ashby rejects Production writes with HTTP `403`.
+1. **Production (read-only):** grant **Hiring Process Read** (`hiringProcessMetadataRead`) only. Leave non-offer private fields off. If keys are ever swapped, Ashby's permission model rejects Production writes with HTTP `403`, a helpful safety net.
 2. **Sandbox (write):** grant **Hiring Process Read** and **Hiring Process Write** (`hiringProcessMetadataWrite`).
 
 Both environments call `https://api.ashbyhq.com` using Basic Auth (API key as username, empty password, `Content-Type: application/json`).
@@ -65,7 +79,7 @@ Create a Healthchecks.io check using **Cron** mode (not a simple 1-day period, w
 
 ## Step 4: Build the Stale Fields Logger Zap (one loop)
 
-Ashby's public API has no `customField.archive` endpoint, so Sandbox-only fields are logged for a monthly manual cleanup in Ashby's Admin UI:
+Field removal is a deliberate human decision (there is no `customField.archive` endpoint), so Sandbox-only fields are logged for a monthly manual cleanup in Ashby's Admin UI:
 
 1. **Trigger:** `Webhooks by Zapier -> Catch Hook` receiving `staleFieldsJson`.
 2. **Action:** `Looping by Zapier -> Create Loop From Line Items`.

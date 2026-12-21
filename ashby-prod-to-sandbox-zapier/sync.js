@@ -4,7 +4,7 @@
 // - Normalizes Offer_Version/Offer and Opening_Version/Opening during matching
 // - Preserves isPrivate, description, isDateOnlyField, isRequired, and isEditableOnlyViaPublicApi
 // - Skips ValueSelect/MultiValueSelect creation when 0 active options exist
-// - Asserts HTTP 2xx AND data.success === true on every call (catches Ashby's HTTP 200 error trap)
+// - Asserts HTTP 2xx AND data.success === true on every call (Ashby's RPC-style envelope reports validation results in the body)
 // - Enforces MAX_VALUE_ARCHIVES before any write; runs Sandbox writes sequentially with 200ms pacing
 
 const DRY_RUN = true;          // Keep true during Day 1 testing; set false only after verifying counts

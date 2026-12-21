@@ -99,3 +99,8 @@ Two boundaries to keep:
 
 - Never paste Ashby API keys into Claude chat. Configure credentials directly in Zapier's UI.
 - Never move scheduled diff or write decisions into an LLM prompt. Keep the runtime execution strictly in JavaScript so editable ATS field names can never influence write behavior.
+
+## Full Walkthrough & Troubleshooting
+
+- **Article:** Read the full walkthrough on the [PeopleTech Flow blog](https://peopletechflow.io/blog/keeping-ashby-sandbox-in-sync-with-production).
+- **Issues or edge cases:** Run into a snag while setting this up? Open a [GitHub issue](https://github.com/peopletechflow/recipes/issues) on this repository and we'll look into it.
